@@ -1,24 +1,43 @@
 # 个人敏感信息
 setting.json
 
-# 爬取的数据
+# 爬取的数据(运行时在download_path下生成)
 weibo/
 media/
+data/
+debug/
+logs/
+cache/
 
 # 日志文件
 log/
 *.log
-debug/
+
+# 数据库文件
+*.db
+*.db-journal
 
 # Python缓存文件
 __pycache__/
 *.py[cod]
+*.so
+.Python
 
 # IDE配置
 .vscode/
+.idea/
+*.swp
+*.swo
 
-# 下载任务
+# 下载任务(旧版)
 download_tasks*
 
-# 设计内容
-design/
+# 测试
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 临时文件
+*.tmp
+*.bak
+.DS_Store
