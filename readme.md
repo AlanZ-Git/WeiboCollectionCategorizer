@@ -21,7 +21,7 @@ WeiboCollectionCategorizer 是一个智能化的微博收藏管理工具,正在�
 
 ### 当前分支: `rebuild_cc`
 
-### ✅ 已完成 (第一阶段 & 第二阶段 & 第三阶段核心)
+### ✅ 已完成 (所有核心功能100%)
 
 #### 1. 基础设施层
 - [x] PathManager - 统一路径管理
@@ -48,11 +48,15 @@ WeiboCollectionCategorizer 是一个智能化的微博收藏管理工具,正在�
 - [x] WeiboParser - 数据解析器 (支持文本、媒体提取)
 - [x] MediaDownloader - 媒体文件下载器 (图片/视频/LivePhoto)
 
-### 🔄 进行中
+#### 6. CLI层 (命令行接口)
+- [x] main.py - 命令行入口 (使用argparse)
+- [x] add命令 - 添加爬取任务
+- [x] run命令 - 运行待处理任务
+- [x] favorites命令 - 爬取收藏微博
+- [x] status命令 - 查看状态统计
+- [x] export命令 - 导出数据
 
-#### 6. CLI层
-- [ ] 重写main.py - 命令行接口
-- [ ] 实现子命令 (add/run/favorites/export)
+### 🔄 进行中
 
 #### 7. 测试
 - [ ] 单元测试
@@ -98,7 +102,8 @@ CLI层 (main.py)
 
 | 层级 | 模块 | 状态 | 说明 |
 |------|------|------|------|
-| CLI | main.py | 🔄 | 命令行入口,待重写 |
+| CLI | main.py | ✅ | 命令行入口 |
+| CLI | commands.py | ✅ | CLI命令处理器 |
 | Services | TaskService | ✅ | 任务管理 |
 | Services | WeiboService | ✅ | 微博处理 |
 | Services | MediaDownloaderService | ✅ | 媒体下载 |
@@ -156,6 +161,117 @@ python scripts/init_database.py
 3. 切换到Network标签
 4. 刷新页面,找到任意请求
 5. 在Headers中找到Cookie并复制
+
+---
+
+## CLI使用指南
+
+### 命令列表
+
+#### 1. 添加任务
+```bash
+python main.py add <url> [选项]
+```
+**示例**:
+```bash
+# 添加单条微博任务
+python main.py add https://weibo.com/123456/ABCDEF
+
+# 添加带备注的任务
+python main.py add https://weibo.com/123456/ABCDEF --notes "重要资料"
+```
+
+#### 2. 运行任务
+```bash
+python main.py run [选项]
+```
+**示例**:
+```bash
+# 运行所有待处理任务
+python main.py run
+
+# 忽略状态,处理所有任务
+python main.py run --ignore-status
+
+# 覆盖已下载的媒体文件
+python main.py run --overwrite-media
+
+# 自定义批次大小和延迟
+python main.py run --batch-size 20 --delay 3.0
+```
+
+#### 3. 爬取收藏
+```bash
+python main.py favorites [选项]
+```
+**示例**:
+```bash
+# 爬取前5页收藏
+python main.py favorites
+
+# 爬取前10页并添加到任务队列
+python main.py favorites --max-pages 10 --add-to-tasks
+```
+
+#### 4. 查看状态
+```bash
+python main.py status [选项]
+```
+**示例**:
+```bash
+# 查看基本统计
+python main.py status
+
+# 查看详细信息
+python main.py status --detail
+```
+
+#### 5. 导出数据
+```bash
+python main.py export [选项]
+```
+**示例**:
+```bash
+# 导出为CSV
+python main.py export --format csv --output weibos.csv
+
+# 按分类导出
+python main.py export --category "技术" --output tech_weibos.csv
+
+# 导出为JSON
+python main.py export --format json --output weibos.json
+
+# 限制导出数量
+python main.py export --limit 100
+```
+
+### 常用流程
+
+#### 流程1: 爬取收藏并导出
+```bash
+# 1. 爬取收藏
+python main.py favorites --max-pages 10
+
+# 2. 查看状态
+python main.py status --detail
+
+# 3. 导出数据
+python main.py export --format csv --output favorites.csv
+```
+
+#### 流程2: 添加单条微博并处理
+```bash
+# 1. 添加任务
+python main.py add https://weibo.com/123456/ABCDEF --notes "重要资料"
+
+# 2. 运行任务
+python main.py run
+
+# 3. 查看结果
+python main.py status
+```
+
+---
 
 ---
 
