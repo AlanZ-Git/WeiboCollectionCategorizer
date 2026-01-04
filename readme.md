@@ -1,128 +1,226 @@
-# 微博收藏分类器 WeiboCollectionCategorizer
+# 微博收藏分类器 WeiboCollectionCategorizer v2.0
 
 ## 项目简介
 
-WeiboCollectionCategorizer 是一个智能化的微博收藏管理工具，能够自动爬取、存储、分类和管理个人微博收藏，解决收藏数量过多难以管理的问题。
+WeiboCollectionCategorizer 是一个智能化的微博收藏管理工具,正在进行v2.0重构,采用SQLite数据库和清晰分层架构。
 
-### 核心功能
-- **智能采集**：自动读取所有微博收藏链接，去重处理，下载完整内容
-- **数据存储**：使用SQLite数据库存储微博文字、配图、视频及元数据
-- **AI分类**：接入LLM对微博内容进行自动分类和标签生成
-- **可视化管理**：提供PyQt6界面进行数据浏览、搜索、笔记和删除操作
-- **同步管理**：经用户确认后自动取消已存储的微博收藏
+### 核心功能 (已完成)
+- ✅ **智能采集**: 从微博收藏列表或单条链接获取完整内容
+- ✅ **数据存储**: 使用SQLite数据库存储微博文字、媒体文件及元数据
+- ✅ **媒体下载**: 支持图片、视频、LivePhoto下载
+- ✅ **去重机制**: 基于source_url自动去重
+- ⏳ **LLM分类**: 预留category和tags字段 (待集成)
+- ⏳ **可视化管理**: 计划支持PyQt6界面 (下一阶段)
 
 ### 使用场景
-解决微博收藏数量庞大无法有效管理的问题，实现个人知识库的建立和维护。
+解决微博收藏数量庞大无法有效管理的问题,实现个人知识库的建立和维护。
+
+---
+
+## 重构进度 (v2.0)
+
+### 当前分支: `rebuild_cc`
+
+### ✅ 已完成 (第一阶段 & 第二阶段 & 第三阶段核心)
+
+#### 1. 基础设施层
+- [x] PathManager - 统一路径管理
+- [x] DatabaseConnection - 数据库连接和事务管理
+- [x] 数据库表结构 (tasks/weibos/media_files)
+
+#### 2. 数据模型层
+- [x] Task模型 - 任务数据模型
+- [x] Weibo模型 - 微博数据模型
+- [x] MediaFile模型 - 媒体文件模型
+
+#### 3. 数据访问层 (Repository模式)
+- [x] TaskRepository - 任务CRUD和查询
+- [x] WeiboRepository - 微博CRUD和搜索
+- [x] MediaFileRepository - 媒体文件管理
+
+#### 4. 服务层
+- [x] TaskService - 任务管理服务
+- [x] WeiboService - 微博处理服务
+- [x] MediaDownloaderService - 媒体下载服务
+
+#### 5. 核心业务逻辑
+- [x] WeiboAPIClient - 微博API客户端 (支持收藏和单条微博)
+- [x] WeiboParser - 数据解析器 (支持文本、媒体提取)
+- [x] MediaDownloader - 媒体文件下载器 (图片/视频/LivePhoto)
+
+### 🔄 进行中
+
+#### 6. CLI层
+- [ ] 重写main.py - 命令行接口
+- [ ] 实现子命令 (add/run/favorites/export)
+
+#### 7. 测试
+- [ ] 单元测试
+- [ ] 集成测试 (需要用户提供cookie)
+
+### ⏳ 下一阶段计划
+
+#### 8. 收藏爬虫增强
+- [ ] FavoritesCrawler - 优化收藏列表获取
+- [ ] 增量更新机制
+
+#### 9. 数据迁移
+- [ ] LegacyDataMigrator - 从CSV迁移到SQLite
+- [ ] 数据验证和完整性检查
+
+#### 10. LLM集成 (第四阶段)
+- [ ] 接入LLM API
+- [ ] 自动分类和标签生成
+- [ ] 分类规则管理
+
+#### 11. UI集成 (第五阶段)
+- [ ] 评估现有UI项目
+- [ ] PyQt6界面集成
+- [ ] 数据可视化管理
+
+---
 
 ## 技术架构
 
-### 数据存储
-- **数据库**：SQLite（轻量级，配置简单）
-- **文件系统**：媒体文件本地存储
-- **状态管理**：待处理/已完成/失败状态追踪
+### 分层架构
+
+```
+CLI层 (main.py)
+    ↓
+服务层 (Services)
+    ↓
+核心业务层 (Core) ← 数据访问层 (Repositories)
+    ↓                      ↓
+微博API              数据库 (SQLite)
+```
 
 ### 核心模块
-- **爬虫引擎**：基于现有微博API，支持收藏列表和详情获取
-- **LLM集成**：内容分析、分类和标签生成
-- **PyQt6界面**：本地GUI应用，支持数据浏览和管理
-- **同步管理**：收藏状态同步，支持用户确认机制
 
-### 错误处理
-- 不可访问微博的统一处理机制
-- 重试机制和详细操作日志
-- 用户确认机制防止误操作
+| 层级 | 模块 | 状态 | 说明 |
+|------|------|------|------|
+| CLI | main.py | 🔄 | 命令行入口,待重写 |
+| Services | TaskService | ✅ | 任务管理 |
+| Services | WeiboService | ✅ | 微博处理 |
+| Services | MediaDownloaderService | ✅ | 媒体下载 |
+| Core | WeiboAPIClient | ✅ | API客户端 |
+| Core | WeiboParser | ✅ | 数据解析 |
+| Core | MediaDownloader | ✅ | 文件下载 |
+| Models | Task/Weibo/MediaFile | ✅ | 数据模型 |
+| Repositories | TaskRepository | ✅ | 任务数据访问 |
+| Repositories | WeiboRepository | ✅ | 微博数据访问 |
+| Repositories | MediaFileRepository | ✅ | 媒体数据访问 |
+| Infrastructure | DatabaseConnection | ✅ | 连接管理 |
+| Infrastructure | PathManager | ✅ | 路径管理 |
 
-## 开发声明
-本项目主要使用 Cursor/Claude Code 协助开发，主要模型 Claude Sonnet，负责需求分析、逻辑梳理、测试和调试。
+### 数据库设计
+
+#### 表结构
+- **tasks**: 任务队列表 (支持单条微博和收藏爬取)
+- **weibos**: 微博数据表 (含分类和标签字段)
+- **media_files**: 媒体文件表 (图片/视频/LivePhoto分别管理)
+
+详细设计见: [design/STRUCTURE.MD](design/STRUCTURE.MD)
+
+---
+
+## 快速开始
+
+### 环境要求
+- Python 3.12+
+- 依赖包: requests (其他待添加到requirements.txt)
+
+### 安装
+```bash
+git clone <repository>
+cd WeiboCollectionCategorizer
+git checkout rebuild_cc
+```
+
+### 初始化数据库
+```bash
+python scripts/init_database.py
+```
+
+### 配置Cookie
+编辑 `config/setting.json`:
+```json
+{
+    "download_path": "C:\\Code\\tmp",
+    "cookie": "你的微博Cookie"
+}
+```
+
+**Cookie获取方式**:
+1. 访问 https://m.weibo.cn 并登录
+2. 按F12打开开发者工具
+3. 切换到Network标签
+4. 刷新页面,找到任意请求
+5. 在Headers中找到Cookie并复制
+
+---
+
+## 开发说明
+
+### 开发模式
+本项目主要由Claude Code (Claude Sonnet 4.5) 协助开发,采用AI辅助编程模式。
+
+### 开发策略
+- **分支开发**: rebuild_cc分支进行重构,main分支保持稳定
+- **分阶段实施**: 每个阶段独立测试通过
+- **代码保留**: 旧代码移至legacy/目录供参考
+- **文档同步**: 更新design/STRUCTURE.MD和REFACTOR_PROGRESS.md
+
+### 项目结构
+```
+WeiboCollectionCategorizer/
+├── core/              # 核心业务逻辑 ✅
+├── infrastructure/    # 基础设施层 ✅
+├── services/          # 服务层 ✅
+├── cli/              # 命令行界面 🔄
+├── legacy/           # 旧代码 (v1.0)
+├── scripts/          # 工具脚本 ✅
+└── tests/            # 测试 ⏳
+```
+
+---
+
+## 使用示例
+
+### 添加单条微博任务 (待实现)
+```bash
+python main.py add "https://weibo.com/123/abc"
+```
+
+### 批量处理任务 (待实现)
+```bash
+python main.py run --ignore-status --overwrite-media
+```
+
+### 爬取收藏 (待实现)
+```bash
+python main.py favorites --max-pages 10 --add-to-tasks
+```
+
+---
 
 ## 参考资料
-参考 [Weibo Crawler](https://github.com/dataabc/weibo-crawler) 项目的微博爬虫实现方案。
 
-## 已完成功能
-通过csv批量输入微博链接下载
-- 微博信息
-- 微博正文及转发内容
-- 图片
-- livephoto
-- 视频
+- [重构进度追踪](REFACTOR_PROGRESS.md)
+- [架构设计文档](design/STRUCTURE.MD)
+- [参考项目](reference/weibo-crawler)
 
-读取个人收藏列表并保存csv
+---
 
-## 开发计划
+## 开发声明
 
-### 第一阶段：数据库基础建设
-1. **数据存储升级**
-   - [ ] 从CSV迁移到SQLite数据库
-   - [ ] 设计完整的数据表结构（微博、用户、媒体、任务状态、分类标签）
-   - [ ] 实现数据迁移脚本
-   - [ ] 添加索引优化查询性能
+本项目主要使用Claude Code (Claude Sonnet 4.5) 协助开发,负责需求分析、架构设计、代码实现和测试调试。
 
-2. **时间字段优化**
-   - [ ] 添加微博发布时间字段
-   - [ ] 添加收藏时间字段，如果无法获取收藏时间信息则放弃此字段
-   - [ ] 实现基于时间的排序和筛选功能
+## 许可证
 
-### 第二阶段：UI集成（优先级提升）
-3. **现有UI项目集成**
-   - [ ] 评估现有UI项目的架构和技术栈
-   - [ ] 设计微博数据展示的表结构适配
-   - [ ] 集成UI项目到当前项目目录结构
-   - [ ] 实现微博内容的可视化展示（文本、图片、视频）
+待确定
 
-4. **UI功能扩展**
-   - [ ] 添加微博分类标签的可视化管理
-   - [ ] 实现搜索和筛选功能
-   - [ ] 添加批量操作的界面支持
-   - [ ] 集成下载任务的状态监控界面
+---
 
-### 第三阶段：核心功能完善
-5. **去重机制**
-   - [ ] 实现基于source_url的去重逻辑
-   - [ ] 处理原博与转发的优先级（保留转发）
-   - [ ] 处理多个不同转发链的同时保留
-   - [ ] 在UI中展示去重结果和统计
-
-6. **下载稳定性增强**
-   - [ ] 实现媒体下载失败的精确标记
-   - [ ] 添加单个媒体文件重试机制
-   - [ ] 实现整条微博下载失败的标记和重试
-   - [ ] 开发补充下载功能
-   - [ ] 在UI中显示下载进度和失败状态
-
-### 第四阶段：智能分类系统
-7. **LLM集成**
-   - [ ] 接入LLM API（支持多种提供商）
-   - [ ] 设计微博内容分类的提示词模板
-   - [ ] 实现批量分类处理流程
-   - [ ] 在UI中集成分类操作和结果展示
-
-8. **分类管理**
-   - [ ] 开发分类标签系统
-   - [ ] 实现分类结果的存储和查询
-   - [ ] 添加分类统计和报告功能
-   - [ ] 在UI中实现分类标签的拖拽和编辑
-
-### 第五阶段：高级功能优化
-9. **批量操作优化**
-   - [ ] 实现基于下载状态的智能取消收藏
-   - [ ] 添加批量操作的错误处理和重试机制
-   - [ ] 优化反复读取收藏列表的去重策略
-   - [ ] 实现增量更新收藏列表
-
-10. **内容完整性和扩展**
-    - [ ] 测试转发内容中的链接、图片、视频显示
-    - [ ] 评估微博文章下载的必要性和实现方案
-    - [ ] 优化媒体文件完整性检查
-
-### 第六阶段：用户体验和维护
-11. **系统监控**
-    - [ ] 完善日志记录系统
-    - [ ] 添加运行状态监控
-    - [ ] 实现数据备份和恢复功能
-    - [ ] 在UI中添加系统状态仪表板
-
-12. **优化和维护**
-    - [ ] 优化命令行参数和帮助信息
-    - [ ] 添加配置文件的图形化管理
-    - [ ] 实现数据导出功能
-    - [ ] 添加使用统计和分析功能
+*最后更新: 2026-01-04*
+*当前版本: v2.0-beta*
+*重构分支: rebuild_cc*
