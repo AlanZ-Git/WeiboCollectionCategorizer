@@ -26,7 +26,7 @@ from core.crawler.weibo_api import WeiboAPIClient
 from core.parser.weibo_parser import WeiboParser
 from core.downloader.media_downloader import MediaDownloader, DownloadConfig
 from core.models.task import TaskType, TaskStatus
-from core.models.media_file import MediaType
+from core.models.media_file import MediaType, DownloadStatus
 
 logger = logging.getLogger(__name__)
 
@@ -284,15 +284,165 @@ class RunCommand:
             logger.info(f"  微博已保存 (ID: {weibo_id})")
             logger.info(f"  内容: {weibo.text[:50]}...")
 
-            # TODO: 下载媒体文件(下一步实现)
-            # if weibo.pic_ids or weibo.video_url:
-            #     self._download_media(weibo, overwrite_media)
+            # 下载媒体文件
+            self._download_media(weibo, overwrite_media)
 
             return True
 
         except Exception as e:
             logger.error(f"处理任务时出错: {e}")
             return False
+
+    def _download_media(self, weibo, overwrite: bool = False):
+        """
+        下载微博的媒体文件
+
+        Args:
+            weibo: Weibo实例
+            overwrite: 是否覆盖已下载的文件
+        """
+        if not weibo.raw_data:
+            return
+
+        try:
+            # 提取媒体URL
+            parser = self.context.get_parser()
+            media_urls = parser.extract_media_urls(weibo.raw_data)
+
+            images = media_urls.get('images', [])
+            videos = media_urls.get('videos', [])
+            livephotos = media_urls.get('livephotos', [])
+
+            if not any([images, videos, livephotos]):
+                logger.info("  无媒体文件")
+                return
+
+            logger.info(f"  发现媒体: 图片 {len(images)} 张, 视频 {len(videos)} 个, LivePhoto {len(livephotos)} 个")
+
+            # 创建下载配置
+            from core.downloader.media_downloader import DownloadConfig
+            config = DownloadConfig(overwrite=overwrite)
+
+            # 创建下载器
+            downloader = self.context.get_downloader(config)
+            download_service = MediaDownloaderService(
+                self.context.media_repo,
+                self.context.path_manager
+            )
+
+            # 下载图片
+            if images:
+                logger.info(f"  下载图片...")
+                for idx, image_url in enumerate(images, 1):
+                    try:
+                        # 检查是否已存在
+                        if download_service.media_repo.exists(weibo.id, image_url) and not overwrite:
+                            logger.info(f"    [{idx}/{len(images)}] 已存在,跳过")
+                            continue
+
+                        # 添加记录
+                        media_file = download_service.add_media_file(
+                            weibo_id=weibo.id,
+                            media_type=MediaType.IMAGE,
+                            original_url=image_url
+                        )
+
+                        # 下载图片
+                        local_path = downloader.download_image(
+                            image_url,
+                            weibo.user_id,
+                            weibo.bid,
+                            idx
+                        )
+
+                        if local_path:
+                            # 更新状态为完成
+                            download_service.mark_download_completed(media_file.id, local_path)
+                            logger.info(f"    [{idx}/{len(images)}] ✓ 下载成功")
+                        else:
+                            # 更新状态为失败
+                            download_service.mark_download_failed(media_file.id)
+                            logger.warning(f"    [{idx}/{len(images)}] ✗ 下载失败")
+
+                    except Exception as e:
+                        logger.error(f"    [{idx}/{len(images)}] 下载出错: {e}")
+
+            # 下载视频
+            if videos:
+                logger.info(f"  下载视频...")
+                for idx, video_url in enumerate(videos, 1):
+                    try:
+                        # 检查是否已存在
+                        if download_service.media_repo.exists(weibo.id, video_url) and not overwrite:
+                            logger.info(f"    [{idx}/{len(videos)}] 已存在,跳过")
+                            continue
+
+                        # 添加记录
+                        media_file = download_service.add_media_file(
+                            weibo_id=weibo.id,
+                            media_type=MediaType.VIDEO,
+                            original_url=video_url
+                        )
+
+                        # 下载视频
+                        local_path = downloader.download_video(
+                            video_url,
+                            weibo.user_id,
+                            weibo.bid,
+                            idx
+                        )
+
+                        if local_path:
+                            # 更新状态为完成
+                            download_service.mark_download_completed(media_file.id, local_path)
+                            logger.info(f"    [{idx}/{len(videos)}] ✓ 下载成功")
+                        else:
+                            # 更新状态为失败
+                            download_service.mark_download_failed(media_file.id)
+                            logger.warning(f"    [{idx}/{len(videos)}] ✗ 下载失败")
+
+                    except Exception as e:
+                        logger.error(f"    [{idx}/{len(videos)}] 下载出错: {e}")
+
+            # 下载LivePhoto
+            if livephotos:
+                logger.info(f"  下载LivePhoto...")
+                for idx, livephoto_url in enumerate(livephotos, 1):
+                    try:
+                        # 检查是否已存在
+                        if download_service.media_repo.exists(weibo.id, livephoto_url) and not overwrite:
+                            logger.info(f"    [{idx}/{len(livephotos)}] 已存在,跳过")
+                            continue
+
+                        # 添加记录
+                        media_file = download_service.add_media_file(
+                            weibo_id=weibo.id,
+                            media_type=MediaType.LIVEPHOTO,
+                            original_url=livephoto_url
+                        )
+
+                        # 下载LivePhoto
+                        local_path = downloader.download_livephoto(
+                            livephoto_url,
+                            weibo.user_id,
+                            weibo.bid,
+                            idx
+                        )
+
+                        if local_path:
+                            # 更新状态为完成
+                            download_service.mark_download_completed(media_file.id, local_path)
+                            logger.info(f"    [{idx}/{len(livephotos)}] ✓ 下载成功")
+                        else:
+                            # 更新状态为失败
+                            download_service.mark_download_failed(media_file.id)
+                            logger.warning(f"    [{idx}/{len(livephotos)}] ✗ 下载失败")
+
+                    except Exception as e:
+                        logger.error(f"    [{idx}/{len(livephotos)}] 下载出错: {e}")
+
+        except Exception as e:
+            logger.error(f"  下载媒体文件时出错: {e}")
 
 
 class FavoritesCommand:
