@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git checkout:*)",
+      "Bash(export PYTHONIOENCODING=utf-8:*)",
+      "Bash(C:/ProgramData/anaconda3/envs/current/python.exe:*)",
+      "Bash(git add:*)"
+    ]
+  }
+}
