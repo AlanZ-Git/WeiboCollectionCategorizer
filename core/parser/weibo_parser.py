@@ -200,14 +200,22 @@ class WeiboParser:
             page_info = raw_data['page_info']
 
             if page_info.get('type') == 'video':
-                media_info = page_info.get('media_info', {})
-
-                # 按优先级获取视频URL
-                for video_key in ['mp4_hd_url', 'mp4_720p_mp4', 'mp4_1080p_mp4',
-                                  'h265_mp4_hd', 'h265_mp4_ld']:
-                    if video_key in media_info and media_info[video_key]:
-                        media['videos'].append(media_info[video_key])
-                        break
+                # 优先从 page_info.urls 获取视频URL（包含多个清晰度）
+                if 'urls' in page_info and page_info['urls']:
+                    urls = page_info['urls']
+                    # 按清晰度优先级获取
+                    for quality_key in ['mp4_1080p_mp4', 'mp4_720p_mp4', 'mp4_hd_mp4', 'mp4_ld_mp4']:
+                        if quality_key in urls and urls[quality_key]:
+                            media['videos'].append(urls[quality_key])
+                            break
+                else:
+                    # 备选方案：从 media_info 获取
+                    media_info = page_info.get('media_info', {})
+                    # 优先获取高清版本
+                    for video_key in ['stream_url_hd', 'stream_url']:
+                        if video_key in media_info and media_info[video_key]:
+                            media['videos'].append(media_info[video_key])
+                            break
 
         return media
 
