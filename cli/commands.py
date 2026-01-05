@@ -270,7 +270,7 @@ class RunCommand:
                 return False
 
             # 解析微博数据
-            weibo = parser.parse(raw_data, user_id)
+            weibo = parser.parse(raw_data)
             if not weibo:
                 logger.error("解析微博数据失败")
                 return False
@@ -333,6 +333,9 @@ class RunCommand:
             # 下载图片
             if images:
                 logger.info(f"  下载图片...")
+                # 提取图片元数据
+                image_metadata_list = parser.extract_image_metadata(weibo.raw_data)
+
                 for idx, image_url in enumerate(images, 1):
                     try:
                         # 检查是否已存在
@@ -340,11 +343,21 @@ class RunCommand:
                             logger.info(f"    [{idx}/{len(images)}] 已存在,跳过")
                             continue
 
+                        # 获取图片元数据
+                        width = None
+                        height = None
+                        if idx - 1 < len(image_metadata_list):
+                            metadata = image_metadata_list[idx - 1]
+                            width = metadata.get('width')
+                            height = metadata.get('height')
+
                         # 添加记录
                         media_file = download_service.add_media_file(
                             weibo_id=weibo.id,
                             media_type=MediaType.IMAGE,
-                            original_url=image_url
+                            original_url=image_url,
+                            width=width,
+                            height=height
                         )
 
                         # 下载图片

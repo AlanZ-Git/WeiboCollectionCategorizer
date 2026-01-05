@@ -25,7 +25,7 @@ class MediaDownloaderService:
         self.path_manager = path_manager
 
     def add_media_file(self, weibo_id: int, media_type: MediaType,
-                       original_url: str) -> MediaFile:
+                       original_url: str, width: int = None, height: int = None) -> MediaFile:
         """
         添加媒体文件记录
 
@@ -33,6 +33,8 @@ class MediaDownloaderService:
             weibo_id: 微博ID
             media_type: 媒体类型
             original_url: 原始URL
+            width: 图片宽度(可选)
+            height: 图片高度(可选)
 
         Returns:
             MediaFile: 媒体文件实例
@@ -40,7 +42,9 @@ class MediaDownloaderService:
         media_file = MediaFile(
             weibo_id=weibo_id,
             media_type=media_type,
-            original_url=original_url
+            original_url=original_url,
+            width=width,
+            height=height
         )
 
         media_id = self.media_repo.add(media_file)

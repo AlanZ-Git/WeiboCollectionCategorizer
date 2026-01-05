@@ -57,30 +57,46 @@
 
 ---
 
-### 1.2 带图片微博测试 ⏳
-**状态**: 待测试
+### 1.2 带图片微博测试 🔄
+**状态**: 单图测试完成,多图测试待进行
 
 **测试内容**:
-- [ ] 单图微博爬取
+- [x] 单图微博爬取 - 完成时间: 2026-01-06
 - [ ] 多图微博爬取（最多9图）
-- [ ] 图片URL提取
-- [ ] 图片元数据（尺寸、类型）提取
-- [ ] 媒体文件记录到数据库
+- [x] 图片URL提取 - 完成时间: 2026-01-06
+- [x] 图片元数据（尺寸、类型）提取 - 完成时间: 2026-01-06
+- [x] 媒体文件记录到数据库 - 完成时间: 2026-01-06
 
-**准备测试URL**:
-- 需要找一个纯图片微博（无视频）
-- 需要找一个多图微博（4-9张图）
+**测试URL**:
+- ✅ 单图测试: `https://weibo.com/2194035935/PjAXRuL2C`
+- ⏳ 多图测试: `https://weibo.com/2634877355/PjyMW1wBR` (15张图)
 
 **测试步骤**:
-1. 添加任务: `python main.py add <图片微博URL>`
-2. 执行任务: `python main.py run`
-3. 验证数据库中的图片URL
-4. 验证media_files表中的记录
+1. 添加任务: `python main.py add <图片微博URL>` ✅
+2. 执行任务: `python main.py run` ✅
+3. 验证数据库中的图片URL ✅
+4. 验证media_files表中的记录 ✅
 
 **预期结果**:
-- 所有图片URL正确提取
-- media_type正确设置为`image`
-- 图片数量与微博显示一致
+- [x] 所有图片URL正确提取
+- [x] media_type正确设置为`image`
+- [x] 图片元数据(width/height)正确提取
+- [ ] 图片数量与微博显示一致 (多图测试待验证)
+
+**Bug修复**:
+- 🐛 修复PathManager缺少get_config_path方法
+  - 文件: infrastructure/storage/path_manager.py:76-78
+  - 修复: 添加get_config_path()方法返回配置文件路径
+- 🐛 修复parser.parse()参数不匹配
+  - 文件: cli/commands.py:273
+  - 修复: 去除多余的user_id参数
+- ✨ 增强图片元数据提取功能
+  - 文件: core/parser/weibo_parser.py
+  - 修复: 添加extract_image_metadata()方法提取图片尺寸
+  - 文件: services/media_downloader_service.py
+  - 修复: add_media_file()支持width/height参数
+  - 文件: cli/commands.py
+  - 修复: 调用时传入图片元数据
 
 ---
 

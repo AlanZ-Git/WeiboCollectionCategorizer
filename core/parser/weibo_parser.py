@@ -219,6 +219,47 @@ class WeiboParser:
 
         return media
 
+    def extract_image_metadata(self, raw_data: Dict) -> List[Dict]:
+        """
+        提取图片元数据(URL、尺寸等)
+
+        Args:
+            raw_data: 原始数据
+
+        Returns:
+            List[Dict]: 图片元数据列表
+            [
+                {
+                    'url': str,
+                    'width': int,
+                    'height': int
+                },
+                ...
+            ]
+        """
+        images = []
+
+        if 'pics' in raw_data and raw_data['pics']:
+            for pic in raw_data['pics']:
+                # 获取URL
+                if 'large' in pic and 'url' in pic['large']:
+                    url = pic['large']['url']
+
+                    # 获取尺寸
+                    width = None
+                    height = None
+                    if 'geo' in pic:
+                        width = pic['geo'].get('width')
+                        height = pic['geo'].get('height')
+
+                    images.append({
+                        'url': url,
+                        'width': width,
+                        'height': height
+                    })
+
+        return images
+
     def get_best_video_urls(self, weibo_data: Dict) -> List[Dict]:
         """
         获取最佳视频链接 (为每个不同视频选择最高清晰度版本)

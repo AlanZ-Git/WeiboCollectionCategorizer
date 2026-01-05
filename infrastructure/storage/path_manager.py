@@ -73,6 +73,10 @@ class PathManager:
         """获取数据库文件路径"""
         return self.base_dir / 'weibo.db'
 
+    def get_config_path(self) -> Path:
+        """获取配置文件路径"""
+        return Path(__file__).parent.parent.parent / 'config' / 'setting.json'
+
     def get_media_path(self, filename: str) -> Path:
         """
         获取媒体文件完整路径
