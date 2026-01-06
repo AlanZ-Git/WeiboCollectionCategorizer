@@ -695,10 +695,15 @@ class ExportCommand:
             limit: 限制导出数量
         """
         try:
-            # 搜索微博
-            weibos = self.context.weibo_service.search_weibos(
-                category=category,
-                limit=limit
+            # 构建过滤条件
+            filters = {}
+            if category:
+                filters['category'] = category
+
+            # 获取微博列表
+            weibos = self.context.weibo_service.list_weibos(
+                filters=filters if filters else None,
+                limit=limit or 100
             )
 
             if not weibos:
@@ -709,7 +714,7 @@ class ExportCommand:
 
             # 确定输出路径
             if output_path is None:
-                output_path = str(self.context.path_manager.get_base_path() / f"export_{category or 'all'}.{format}")
+                output_path = str(self.context.path_manager.get_base_dir() / f"export_{category or 'all'}.{format}")
 
             # 导出
             if format == 'json':
@@ -762,13 +767,11 @@ class ExportCommand:
                 'user_id': weibo.user_id,
                 'bid': weibo.bid,
                 'text': weibo.text,
-                'publish_time': weibo.publish_time.isoformat(),
+                'publish_time': weibo.publish_time.isoformat() if weibo.publish_time else None,
                 'is_retweet': weibo.is_retweet,
                 'category': weibo.category,
                 'tags': weibo.tags,
-                'source_url': weibo.source_url,
-                'pic_ids': weibo.pic_ids,
-                'video_url': weibo.video_url
+                'source_url': weibo.source_url
             })
 
         with open(output_path, 'w', encoding='utf-8') as f:
