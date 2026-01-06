@@ -6,7 +6,8 @@
       "Bash(C:/ProgramData/anaconda3/envs/current/python.exe:*)",
       "Bash(git add:*)",
       "Bash(test:*)",
-      "Bash(git commit:*)"
+      "Bash(git commit:*)",
+      "Bash(cat:*)"
     ]
   }
 }

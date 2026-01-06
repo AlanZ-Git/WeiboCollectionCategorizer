@@ -175,25 +175,58 @@ class WeiboParser:
             'livephotos': []
         }
 
-        # 提取图片URL
-        if 'pics' in raw_data and raw_data['pics']:
-            for pic in raw_data['pics']:
+        pic_ids = raw_data.get('pic_ids', [])
+        pics = raw_data.get('pics', [])
+
+        # 构建已知图片的映射(排除视频封面)
+        known_image_urls = set()
+        known_video_cover_pids = set()
+
+        if pics:
+            for pic in pics:
                 pic_type = pic.get('type', '')
+                pid = pic.get('pid')
 
                 if pic_type == 'livephoto':
                     # LivePhoto
                     if 'videoSrc' in pic:
                         media['livephotos'].append(pic['videoSrc'])
                     if 'large' in pic and 'url' in pic['large']:
-                        media['images'].append(pic['large']['url'])
+                        known_image_urls.add(pic['large']['url'])
                 elif pic_type == 'video':
-                    # 视频封面
+                    # 视频封面,不加入images
+                    if pid:
+                        known_video_cover_pids.add(pid)
                     if 'large' in pic and 'url' in pic['large']:
-                        media['images'].append(pic['large']['url'])
+                        known_image_urls.add(pic['large']['url'])
                 else:
                     # 普通图片
                     if 'large' in pic and 'url' in pic['large']:
-                        media['images'].append(pic['large']['url'])
+                        known_image_urls.add(pic['large']['url'])
+
+        # 优先使用pic_ids来确保完整性
+        if pic_ids:
+            for pid in pic_ids:
+                # 检查是否在pics数组中有详细信息
+                found = False
+                if pics:
+                    for pic in pics:
+                        if pic.get('pid') == pid:
+                            pic_type = pic.get('type', '')
+                            if pic_type != 'video' and 'large' in pic and 'url' in pic['large']:
+                                media['images'].append(pic['large']['url'])
+                                found = True
+                                break
+
+                if not found:
+                    # 对于pics数组中缺失的图片,构建URL
+                    media['images'].append(self._build_image_url_from_pid(pid))
+        elif pics:
+            # 如果没有pic_ids,回退到使用pics数组(排除视频封面)
+            for pic in pics:
+                pic_type = pic.get('type', '')
+                if pic_type != 'video' and 'large' in pic and 'url' in pic['large']:
+                    media['images'].append(pic['large']['url'])
 
         # 提取视频URL (page_info)
         if 'page_info' in raw_data and raw_data['page_info']:
@@ -219,6 +252,20 @@ class WeiboParser:
 
         return media
 
+    def _build_image_url_from_pid(self, pid: str) -> str:
+        """
+        从pic_id构建图片URL
+
+        Args:
+            pid: 图片ID
+
+        Returns:
+            str: 图片URL
+        """
+        # 使用简单的hash算法确定host编号
+        host_num = (ord(pid[0]) % 4) + 1
+        return f'https://wx{host_num}.sinaimg.cn/large/{pid}.jpg'
+
     def extract_image_metadata(self, raw_data: Dict) -> List[Dict]:
         """
         提取图片元数据(URL、尺寸等)
@@ -238,25 +285,46 @@ class WeiboParser:
             ]
         """
         images = []
+        pic_ids = raw_data.get('pic_ids', [])
+        pics = raw_data.get('pics', [])
 
-        if 'pics' in raw_data and raw_data['pics']:
-            for pic in raw_data['pics']:
-                # 获取URL
-                if 'large' in pic and 'url' in pic['large']:
+        # 构建已知的pic到metadata的映射
+        known_pics = {}
+        if pics:
+            for pic in pics:
+                pid = pic.get('pid')
+                if pid and 'large' in pic and 'url' in pic['large']:
                     url = pic['large']['url']
-
-                    # 获取尺寸
                     width = None
                     height = None
                     if 'geo' in pic:
                         width = pic['geo'].get('width')
                         height = pic['geo'].get('height')
 
-                    images.append({
+                    known_pics[pid] = {
                         'url': url,
                         'width': width,
                         'height': height
+                    }
+
+        # 优先使用pic_ids来确保完整性
+        if pic_ids:
+            for pid in pic_ids:
+                if pid in known_pics:
+                    # 使用已知的详细元数据
+                    images.append(known_pics[pid])
+                else:
+                    # 对于pics数组中缺失的图片,构建URL
+                    # 这种情况发生在图片数量较多时,API可能只返回部分图片的详细信息
+                    images.append({
+                        'url': self._build_image_url_from_pid(pid),
+                        'width': None,
+                        'height': None
                     })
+        elif pics:
+            # 如果没有pic_ids,回退到使用pics数组
+            for pic_data in known_pics.values():
+                images.append(pic_data)
 
         return images
 
