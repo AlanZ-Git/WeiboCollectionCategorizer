@@ -196,6 +196,37 @@ class MediaDownloader:
 
         return None
 
+    def download_livephoto_image(self, url: str, user_id: int, bid: str,
+                                index: int) -> Optional[str]:
+        """
+        下载LivePhoto图片
+
+        Args:
+            url: 图片URL
+            user_id: 用户ID
+            bid: 微博ID
+            index: 序号
+
+        Returns:
+            Optional[str]: 本地路径,失败返回None
+        """
+        filename = f"{user_id}_{bid}_{index}.jpg"
+        save_path = self.path_manager.get_media_path(
+            filename=filename,
+            media_type="livephotos",
+            user_id=user_id,
+            bid=bid
+        )
+
+        try:
+            success = self.download_file(url, save_path)
+            if success:
+                return str(save_path)
+        except Exception as e:
+            print(f"下载LivePhoto图片失败: {url}, 错误: {e}")
+
+        return None
+
     def download_media_list(self, urls: List[str], media_type: MediaType,
                             user_id: int, bid: str) -> List[str]:
         """

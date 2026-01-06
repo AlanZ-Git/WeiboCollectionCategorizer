@@ -167,9 +167,9 @@ class WeiboParser:
 
         Returns:
             Dict: {
-                'images': List[str],
+                'images': List[str],  # 仅普通图片,不包含LivePhoto的图片
                 'videos': List[str],
-                'livephotos': List[str]
+                'livephotos': List[str]  # LivePhoto的视频URL
             }
         """
         media = {
@@ -197,35 +197,25 @@ class WeiboParser:
             pic_ids = raw_data.get('pic_ids', [])
             pics = raw_data.get('pics', [])
 
-        # 构建已知图片的映射(排除视频封面)
-        known_image_urls = set()
-        known_video_cover_pids = set()
-
+        # 收集LivePhoto的pid,用于从images中排除
+        livephoto_pids = set()
         if pics:
             for pic in pics:
-                pic_type = pic.get('type', '')
-                pid = pic.get('pid')
-
-                if pic_type == 'livephoto':
-                    # LivePhoto
+                if pic.get('type') == 'livephoto':
+                    pid = pic.get('pid')
+                    if pid:
+                        livephoto_pids.add(pid)
+                    # 添加LivePhoto视频URL
                     if 'videoSrc' in pic:
                         media['livephotos'].append(pic['videoSrc'])
-                    if 'large' in pic and 'url' in pic['large']:
-                        known_image_urls.add(pic['large']['url'])
-                elif pic_type == 'video':
-                    # 视频封面,不加入images
-                    if pid:
-                        known_video_cover_pids.add(pid)
-                    if 'large' in pic and 'url' in pic['large']:
-                        known_image_urls.add(pic['large']['url'])
-                else:
-                    # 普通图片
-                    if 'large' in pic and 'url' in pic['large']:
-                        known_image_urls.add(pic['large']['url'])
 
-        # 优先使用pic_ids来确保完整性
+        # 优先使用pic_ids来确保完整性(排除LivePhoto)
         if pic_ids:
             for pid in pic_ids:
+                # 跳过LivePhoto的pid
+                if pid in livephoto_pids:
+                    continue
+
                 # 检查是否在pics数组中有详细信息
                 found = False
                 if pics:
@@ -241,10 +231,12 @@ class WeiboParser:
                     # 对于pics数组中缺失的图片,构建URL
                     media['images'].append(self._build_image_url_from_pid(pid))
         elif pics:
-            # 如果没有pic_ids,回退到使用pics数组(排除视频封面)
+            # 如果没有pic_ids,回退到使用pics数组(排除视频封面和LivePhoto)
             for pic in pics:
                 pic_type = pic.get('type', '')
-                if pic_type != 'video' and 'large' in pic and 'url' in pic['large']:
+                pid = pic.get('pid')
+                # 排除视频和LivePhoto
+                if pic_type not in ['video', 'livephoto'] and 'large' in pic and 'url' in pic['large']:
                     media['images'].append(pic['large']['url'])
 
         # 提取视频URL (page_info)
@@ -270,6 +262,32 @@ class WeiboParser:
                             break
 
         return media
+
+    def extract_livephoto_images(self, raw_data: Dict) -> List[str]:
+        """
+        提取LivePhoto的图片URL
+
+        Args:
+            raw_data: 原始数据
+
+        Returns:
+            List[str]: LivePhoto的图片URL列表(与livephotos视频URL一一对应)
+        """
+        livephoto_images = []
+
+        # 如果是转发微博,使用原微博的媒体
+        if 'retweeted_status' in raw_data:
+            pics = raw_data['retweeted_status'].get('pics', [])
+        else:
+            pics = raw_data.get('pics', [])
+
+        if pics:
+            for pic in pics:
+                if pic.get('type') == 'livephoto':
+                    if 'large' in pic and 'url' in pic['large']:
+                        livephoto_images.append(pic['large']['url'])
+
+        return livephoto_images
 
     def _build_image_url_from_pid(self, pid: str) -> str:
         """

@@ -195,22 +195,48 @@
 
 ---
 
-### 1.5 LivePhoto测试 ⏳
-**状态**: 待测试
+### 1.5 LivePhoto测试 ✅
+**状态**: 已完成
 
 **测试内容**:
-- [ ] LivePhoto识别
-- [ ] 视频+图片组合下载
-- [ ] 文件命名规则
-- [ ] 媒体类型标记
+- [x] LivePhoto识别 - 完成时间: 2026-01-07
+- [x] 视频+图片组合下载 - 完成时间: 2026-01-07
+- [x] 文件命名规则 - 完成时间: 2026-01-07
+- [x] 媒体类型标记 - 完成时间: 2026-01-07
 
-**准备**:
-- 需要找一个包含LivePhoto的微博URL
+**测试URL**:
+- ✅ LivePhoto测试: `https://weibo.com/3912308071/PcilDasBb` (转发/图和live混合)
 
 **预期结果**:
-- 正确识别`pic_type='livephoto'`
-- 同时下载图片和视频
-- 文件名保持关联（如`photo_1.jpg`和`photo_1.mov`）
+- [x] 正确识别`pic_type='livephoto'` (识别到5个LivePhoto)
+- [x] 同时下载图片和视频 (每组包含.jpg和.mov)
+- [x] 文件名保持关联 (如1.jpg和1.mov组成一个LivePhoto)
+- [x] 媒体类型正确标记 (image/livephoto)
+
+**Bug修复**:
+- 🎯 修复LivePhoto图片与普通图片混在一起问题
+  - 文件: core/parser/weibo_parser.py
+  - 问题: extract_media_urls()将LivePhoto的图片URL计入了普通图片列表
+  - 修复: 排除LivePhoto的pid,只返回普通图片
+  - 新增: extract_livephoto_images()方法,专门提取LivePhoto的图片URL
+
+- 🎯 修复LivePhoto图片文件名冲突问题
+  - 文件: core/downloader/media_downloader.py
+  - 问题: LivePhoto图片和普通图片使用相同方法导致文件名冲突
+  - 修复: 新增download_livephoto_image()方法,下载到livephotos/目录
+
+- 🎯 修复CLI层LivePhoto下载不完整问题
+  - 文件: cli/commands.py
+  - 问题: 只下载LivePhoto视频,没有下载图片
+  - 修复: 同时下载图片和视频,使用相同序号确保文件名关联
+
+**测试成果**:
+- ✅ 正确识别5个LivePhoto
+- ✅ 4张普通图片正确分类到images/目录
+- ✅ 5张LivePhoto图片下载到livephotos/目录(676K-703K)
+- ✅ 5个LivePhoto视频下载到livephotos/目录(3.5M-7.8M)
+- ✅ 文件名保持关联(3912308071_PcilDasBb_1.jpg + 3912308071_PcilDasBb_1.mov)
+- ✅ 数据库记录完整(9张图片+5个视频=14条记录)
 
 ---
 

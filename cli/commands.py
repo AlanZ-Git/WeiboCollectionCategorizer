@@ -339,8 +339,14 @@ class RunCommand:
             # 下载图片
             if images:
                 logger.info(f"  下载图片...")
-                # 提取图片元数据
-                image_metadata_list = parser.extract_image_metadata(weibo.raw_data)
+                # 提取图片元数据(排除LivePhoto)
+                all_image_metadata = parser.extract_image_metadata(weibo.raw_data)
+                # 过滤掉LivePhoto的元数据
+                livephoto_image_urls = set(parser.extract_livephoto_images(weibo.raw_data))
+                image_metadata_list = [
+                    m for m in all_image_metadata
+                    if m.get('url') not in livephoto_image_urls
+                ]
 
                 for idx, image_url in enumerate(images, 1):
                     try:
@@ -426,36 +432,60 @@ class RunCommand:
             # 下载LivePhoto
             if livephotos:
                 logger.info(f"  下载LivePhoto...")
-                for idx, livephoto_url in enumerate(livephotos, 1):
+                # 获取LivePhoto的图片URL列表
+                livephoto_image_urls = parser.extract_livephoto_images(weibo.raw_data)
+
+                for idx, (livephoto_url, livephoto_image_url) in enumerate(zip(livephotos, livephoto_image_urls), 1):
                     try:
-                        # 检查是否已存在
-                        if download_service.media_repo.exists(weibo.id, livephoto_url) and not overwrite:
+                        # 先下载LivePhoto的图片
+                        image_exists = download_service.media_repo.exists(weibo.id, livephoto_image_url)
+                        video_exists = download_service.media_repo.exists(weibo.id, livephoto_url)
+
+                        if image_exists and video_exists and not overwrite:
                             logger.info(f"    [{idx}/{len(livephotos)}] 已存在,跳过")
                             continue
 
-                        # 添加记录
-                        media_file = download_service.add_media_file(
-                            weibo_id=weibo.id,
-                            media_type=MediaType.LIVEPHOTO,
-                            original_url=livephoto_url
-                        )
+                        # 下载LivePhoto图片
+                        if not image_exists or overwrite:
+                            image_media_file = download_service.add_media_file(
+                                weibo_id=weibo.id,
+                                media_type=MediaType.IMAGE,
+                                original_url=livephoto_image_url
+                            )
 
-                        # 下载LivePhoto
-                        local_path = downloader.download_livephoto(
-                            livephoto_url,
-                            weibo.user_id,
-                            weibo.bid,
-                            idx
-                        )
+                            # 使用LivePhoto图片专用下载方法
+                            image_local_path = downloader.download_livephoto_image(
+                                livephoto_image_url,
+                                weibo.user_id,
+                                weibo.bid,
+                                idx
+                            )
 
-                        if local_path:
-                            # 更新状态为完成
-                            download_service.mark_download_completed(media_file.id, local_path)
-                            logger.info(f"    [{idx}/{len(livephotos)}] ✓ 下载成功")
-                        else:
-                            # 更新状态为失败
-                            download_service.mark_download_failed(media_file.id)
-                            logger.warning(f"    [{idx}/{len(livephotos)}] ✗ 下载失败")
+                            if image_local_path:
+                                download_service.mark_download_completed(image_media_file.id, image_local_path)
+
+                        # 下载LivePhoto视频
+                        if not video_exists or overwrite:
+                            video_media_file = download_service.add_media_file(
+                                weibo_id=weibo.id,
+                                media_type=MediaType.LIVEPHOTO,
+                                original_url=livephoto_url
+                            )
+
+                            # 使用相同的序号下载视频
+                            video_local_path = downloader.download_livephoto(
+                                livephoto_url,
+                                weibo.user_id,
+                                weibo.bid,
+                                idx
+                            )
+
+                            if video_local_path:
+                                download_service.mark_download_completed(video_media_file.id, video_local_path)
+                                logger.info(f"    [{idx}/{len(livephotos)}] ✓ 下载成功")
+                            else:
+                                download_service.mark_download_failed(video_media_file.id)
+                                logger.warning(f"    [{idx}/{len(livephotos)}] ✗ 下载失败")
 
                     except Exception as e:
                         logger.error(f"    [{idx}/{len(livephotos)}] 下载出错: {e}")
