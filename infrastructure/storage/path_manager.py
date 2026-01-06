@@ -77,17 +77,33 @@ class PathManager:
         """获取配置文件路径"""
         return Path(__file__).parent.parent.parent / 'config' / 'setting.json'
 
-    def get_media_path(self, filename: str) -> Path:
+    def get_media_path(self, filename: str, media_type: str = None,
+                       user_id: int = None, bid: str = None) -> Path:
         """
         获取媒体文件完整路径
 
         Args:
             filename: 文件名
+            media_type: 媒体类型(images/videos/livephotos)，可选
+            user_id: 用户ID，可选
+            bid: 微博ID，可选
 
         Returns:
             Path: 媒体文件完整路径
+
+        Note:
+            如果提供了media_type、user_id和bid，会按照以下结构组织:
+            media/<media_type>/<user_id>/<bid>/filename
+            否则直接放在 media/ 目录下
         """
-        return self.get_media_dir() / filename
+        if media_type and user_id is not None and bid:
+            # 按照类型和微博组织目录结构
+            type_dir = self.get_media_dir() / media_type / str(user_id) / bid
+            type_dir.mkdir(parents=True, exist_ok=True)
+            return type_dir / filename
+        else:
+            # 直接放在media目录
+            return self.get_media_dir() / filename
 
     def exists(self, path: Path) -> bool:
         """

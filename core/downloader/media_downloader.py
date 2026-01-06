@@ -118,7 +118,12 @@ class MediaDownloader:
             Optional[str]: 本地路径,失败返回None
         """
         filename = f"{user_id}_{bid}_{index}.jpg"
-        save_path = self.path_manager.get_media_path(filename)
+        save_path = self.path_manager.get_media_path(
+            filename=filename,
+            media_type="images",
+            user_id=user_id,
+            bid=bid
+        )
 
         try:
             success = self.download_file(url, save_path)
@@ -144,7 +149,12 @@ class MediaDownloader:
             Optional[str]: 本地路径,失败返回None
         """
         filename = f"{user_id}_{bid}_{index}.mp4"
-        save_path = self.path_manager.get_media_path(filename)
+        save_path = self.path_manager.get_media_path(
+            filename=filename,
+            media_type="videos",
+            user_id=user_id,
+            bid=bid
+        )
 
         try:
             success = self.download_file(url, save_path)
@@ -170,7 +180,12 @@ class MediaDownloader:
             Optional[str]: 本地路径,失败返回None
         """
         filename = f"{user_id}_{bid}_{index}.mov"
-        save_path = self.path_manager.get_media_path(filename)
+        save_path = self.path_manager.get_media_path(
+            filename=filename,
+            media_type="livephotos",
+            user_id=user_id,
+            bid=bid
+        )
 
         try:
             success = self.download_file(url, save_path)
