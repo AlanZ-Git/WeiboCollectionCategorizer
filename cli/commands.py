@@ -265,20 +265,23 @@ class RunCommand:
             # 提取用户ID和微博ID
             user_id, weibo_id = api_client.extract_ids_from_url(task.url)
             if not user_id or not weibo_id:
-                logger.error("无法从URL提取用户ID和微博ID")
-                return False
+                error_msg = "无法从URL提取用户ID和微博ID,URL格式可能不正确"
+                logger.error(error_msg)
+                raise ValueError(error_msg)
 
             # 获取微博数据
             raw_data = api_client.fetch_single_weibo(user_id, weibo_id)
             if not raw_data:
-                logger.error("获取微博数据失败")
-                return False
+                error_msg = f"获取微博数据失败 (user_id={user_id}, weibo_id={weibo_id}), 微博可能不存在、已删除或为私密内容"
+                logger.error(error_msg)
+                raise ValueError(error_msg)
 
             # 解析微博数据
             weibo = parser.parse(raw_data)
             if not weibo:
-                logger.error("解析微博数据失败")
-                return False
+                error_msg = "解析微博数据失败,数据格式可能异常"
+                logger.error(error_msg)
+                raise ValueError(error_msg)
 
             # 保存微博到数据库
             weibo_id = self.context.weibo_service.save_weibo(
@@ -295,8 +298,14 @@ class RunCommand:
             return True
 
         except Exception as e:
-            logger.error(f"处理任务时出错: {e}")
-            return False
+            error_msg = str(e)
+            # 截取过长的错误消息
+            if len(error_msg) > 200:
+                error_msg = error_msg[:200] + "..."
+
+            logger.error(f"处理任务时出错: {error_msg}")
+            # 重新抛出异常,让上层记录错误信息
+            raise
 
     def _download_media(self, weibo, overwrite: bool = False):
         """

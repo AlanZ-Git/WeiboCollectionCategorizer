@@ -185,15 +185,47 @@ class WeiboAPIClient:
         """
         检查Cookie是否有效
 
+        通过尝试获取一个公开的微博来验证Cookie
+
         Returns:
             bool: Cookie是否有效
         """
         try:
-            # 尝试访问一个简单的API
-            url = "https://m.weibo.cn/api/config"
-            response = self.session.get(url, timeout=5)
-            return response.status_code == 200
-        except:
+            # 尝试访问一个公开的微博API来验证Cookie
+            # 使用一个知名用户的公开微博
+            url = "https://m.weibo.cn/api/container/getIndex"
+            params = {
+                'type': 'uid',
+                'value': '1044980795',  # 一个公开用户ID
+                'containerid': '1076031044980795'
+            }
+
+            response = self.session.get(url, params=params, timeout=5)
+
+            # 检查响应状态码和内容
+            if response.status_code != 200:
+                return False
+
+            data = response.json()
+
+            # 如果返回的ok字段为1,说明Cookie有效
+            # 如果返回的ok字段为0或包含error相关字段,说明Cookie可能无效
+            if data.get('ok') == 1:
+                return True
+
+            # 检查是否是登录相关的错误
+            if 'errno' in data:
+                # 微博常见错误码:
+                # 20000: 未登录或Cookie失效
+                # 20001: 需要登录
+                # 20003: Cookie过期
+                errno = data.get('errno')
+                if errno in [20000, 20001, 20003]:
+                    return False
+
+            return False
+
+        except Exception:
             return False
 
     def close(self):
