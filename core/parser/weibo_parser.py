@@ -159,6 +159,9 @@ class WeiboParser:
         """
         提取媒体文件URL (不下载)
 
+        注意: 对于转发微博,优先提取原微博的媒体文件
+        如果原微博无媒体,则提取转发微博本身添加的媒体
+
         Args:
             raw_data: 原始数据
 
@@ -175,8 +178,24 @@ class WeiboParser:
             'livephotos': []
         }
 
-        pic_ids = raw_data.get('pic_ids', [])
-        pics = raw_data.get('pics', [])
+        # 如果是转发微博,优先提取原微博的媒体
+        if 'retweeted_status' in raw_data:
+            retweet_data = raw_data['retweeted_status']
+            retweet_pic_ids = retweet_data.get('pic_ids', [])
+            retweet_pics = retweet_data.get('pics', [])
+
+            # 如果原微博有媒体文件,提取原微博的媒体
+            if retweet_pic_ids or retweet_pics:
+                pic_ids = retweet_pic_ids
+                pics = retweet_pics
+            else:
+                # 原微博无媒体,使用转发微博本身的媒体
+                pic_ids = raw_data.get('pic_ids', [])
+                pics = raw_data.get('pics', [])
+        else:
+            # 非转发微博,使用自身的媒体
+            pic_ids = raw_data.get('pic_ids', [])
+            pics = raw_data.get('pics', [])
 
         # 构建已知图片的映射(排除视频封面)
         known_image_urls = set()
@@ -270,6 +289,8 @@ class WeiboParser:
         """
         提取图片元数据(URL、尺寸等)
 
+        注意: 对于转发微博,优先提取原微博的图片元数据
+
         Args:
             raw_data: 原始数据
 
@@ -285,8 +306,25 @@ class WeiboParser:
             ]
         """
         images = []
-        pic_ids = raw_data.get('pic_ids', [])
-        pics = raw_data.get('pics', [])
+
+        # 如果是转发微博,优先提取原微博的媒体
+        if 'retweeted_status' in raw_data:
+            retweet_data = raw_data['retweeted_status']
+            retweet_pic_ids = retweet_data.get('pic_ids', [])
+            retweet_pics = retweet_data.get('pics', [])
+
+            # 如果原微博有媒体文件,提取原微博的媒体
+            if retweet_pic_ids or retweet_pics:
+                pic_ids = retweet_pic_ids
+                pics = retweet_pics
+            else:
+                # 原微博无媒体,使用转发微博本身的媒体
+                pic_ids = raw_data.get('pic_ids', [])
+                pics = raw_data.get('pics', [])
+        else:
+            # 非转发微博,使用自身的媒体
+            pic_ids = raw_data.get('pic_ids', [])
+            pics = raw_data.get('pics', [])
 
         # 构建已知的pic到metadata的映射
         known_pics = {}
