@@ -72,9 +72,14 @@ class CLIContext:
             self._parser = WeiboParser()
         return self._parser
 
-    def get_downloader(self, config: DownloadConfig = None) -> MediaDownloader:
+    def get_downloader(self, config: DownloadConfig = None, cookie: str = None) -> MediaDownloader:
         """获取下载器实例"""
-        return MediaDownloader(self.path_manager, config or DownloadConfig())
+        if config is None:
+            config = DownloadConfig()
+        # 如果提供了cookie,更新配置
+        if cookie:
+            config.cookie = cookie
+        return MediaDownloader(self.path_manager, config)
 
     def load_cookie(self) -> str:
         """从配置文件加载cookie"""
@@ -321,7 +326,8 @@ class RunCommand:
 
             # 创建下载配置
             from core.downloader.media_downloader import DownloadConfig
-            config = DownloadConfig(overwrite=overwrite)
+            cookie = self.context.load_cookie()
+            config = DownloadConfig(overwrite=overwrite, cookie=cookie)
 
             # 创建下载器
             downloader = self.context.get_downloader(config)

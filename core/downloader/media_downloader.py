@@ -19,7 +19,10 @@ class DownloadConfig:
     retry_delay: float = 2.0
     chunk_size: int = 8192
     overwrite: bool = False
-    user_agent: str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+    user_agent: str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    # 微博防盗链需要Cookie和Referer
+    cookie: str = ""
+    referer: str = "https://weibo.com"
 
 
 class MediaDownloader:
@@ -42,7 +45,13 @@ class MediaDownloader:
         """设置会话"""
         self.session.headers.update({
             "User-Agent": self.config.user_agent,
+            "Referer": self.config.referer,
         })
+        # 如果提供了Cookie,则添加到请求头
+        if self.config.cookie:
+            self.session.headers.update({
+                "Cookie": self.config.cookie,
+            })
 
     def _add_delay(self):
         """添加请求延迟,模拟人类操作"""
